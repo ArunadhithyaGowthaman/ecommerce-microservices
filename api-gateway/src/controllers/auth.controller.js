@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { v4: uuidv4 } = require('uuid');
+const logger = require('../../logger');
 
 const users = new Map();
 
@@ -12,7 +13,7 @@ const seedDemoUser = async () => {
     email: 'demo@college.edu',
     password: hashedPassword
   });
-  console.log('[API Gateway] Demo user seeded: demo@college.edu / password123');
+  logger.info('Demo user seeded', { event: 'auth.demo_user_seeded' });
 };
 
 const register = async ({ name, email, password }) => {

@@ -17,20 +17,38 @@ const connectRabbitMQ = async () => {
 
     channel.consume(queue.queue, async (msg) => {
       if (!msg) return;
+      let event = null;
       try {
-        const event = JSON.parse(msg.content.toString());
+        event = JSON.parse(msg.content.toString());
+        logger.info('Event received', {
+          event: event.event || event.eventType || 'payment.completed',
+          routingKey: 'payment.completed',
+          orderId: event.orderId || null,
+          requestId: event.requestId || null
+        });
         const { handlePaymentCompleted } = require('../services/inventory.service');
         await handlePaymentCompleted(event);
         channel.ack(msg);
       } catch (error) {
-        logger.error('[Inventory Service] Error processing message', { error: error.message });
+        logger.error('Error processing message', {
+          event: 'inventory.processing_failed',
+          routingKey: 'payment.completed',
+          orderId: event?.orderId || null,
+          requestId: event?.requestId || null,
+          error: error.message,
+          outcome: 'failure'
+        });
         channel.nack(msg, false, false);
       }
     });
 
-    logger.info('[Inventory Service] RabbitMQ connected and listening for payment.completed');
+    logger.info('RabbitMQ connected', { event: 'rabbitmq.connected', listening: 'payment.completed', outcome: 'success' });
   } catch (error) {
-    logger.error('[Inventory Service] RabbitMQ connection error', { error: error.message });
+    logger.error('RabbitMQ connection error', {
+      event: 'rabbitmq.connection_error',
+      error: error.message,
+      outcome: 'failure'
+    });
   }
 };
 

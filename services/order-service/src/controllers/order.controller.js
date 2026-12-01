@@ -2,7 +2,7 @@ const orderService = require('../services/order.service');
 
 const createOrder = async (req, res, next) => {
   try {
-    const result = await orderService.createOrder(req.body);
+    const result = await orderService.createOrder({ ...req.body, requestId: req.requestId });
     res.status(201).json({ success: true, data: result });
   } catch (error) {
     next(error);
@@ -41,7 +41,7 @@ const getAllOrders = async (req, res, next) => {
 
 const updateStatus = async (req, res, next) => {
   try {
-    const order = await orderService.updateOrderStatus(req.params.id, req.body.status);
+    const order = await orderService.updateOrderStatus(req.params.id, req.body.status, req.requestId);
     res.json({ success: true, data: order });
   } catch (error) {
     next(error);
@@ -50,7 +50,7 @@ const updateStatus = async (req, res, next) => {
 
 const cancelOrder = async (req, res, next) => {
   try {
-    const order = await orderService.cancelOrder(req.params.id, req.body.userId);
+    const order = await orderService.cancelOrder(req.params.id, req.body.userId, req.requestId);
     res.json({ success: true, data: order, message: 'Order cancelled successfully' });
   } catch (error) {
     next(error);

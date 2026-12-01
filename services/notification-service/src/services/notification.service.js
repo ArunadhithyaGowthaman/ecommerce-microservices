@@ -2,17 +2,19 @@ const { v4: uuidv4 } = require('uuid');
 const Notification = require('../models/Notification');
 const logger = require('../../logger');
 
-const simulateEmailSend = async (userId, message) => {
-  logger.info('========================================');
-  logger.info('[EMAIL SIMULATION]');
-  logger.info(`To: user-${userId}@example.com`);
-  logger.info(`Subject: E-Commerce Notification`);
-  logger.info(`Body: ${message}`);
-  logger.info('========================================');
+const simulateEmailSend = async ({ userId, orderId, requestId }) => {
+  logger.info('Email simulated', {
+    event: 'notification.email_sent',
+    userId,
+    orderId: orderId || null,
+    requestId: requestId || null,
+    subject: 'E-Commerce Notification',
+    outcome: 'success'
+  });
   return true;
 };
 
-const createNotification = async ({ userId, orderId, message, type }) => {
+const createNotification = async ({ userId, orderId, message, type, requestId }) => {
   const notificationId = `NOTIF${uuidv4().slice(0, 8).toUpperCase()}`;
 
   const notification = new Notification({
@@ -26,10 +28,25 @@ const createNotification = async ({ userId, orderId, message, type }) => {
   await notification.save();
 
   try {
-    await simulateEmailSend(userId, message);
+    await simulateEmailSend({ userId, orderId, requestId });
     notification.status = 'SENT';
-  } catch {
+    logger.info('Notification sent', {
+      event: 'notification.sent',
+      notificationId,
+      orderId: orderId || null,
+      requestId: requestId || null,
+      outcome: 'success'
+    });
+  } catch (error) {
     notification.status = 'FAILED';
+    logger.error('Notification failed', {
+      event: 'notification.failed',
+      notificationId,
+      orderId: orderId || null,
+      requestId: requestId || null,
+      error: error.message,
+      outcome: 'failure'
+    });
   }
   await notification.save();
 
@@ -42,7 +59,8 @@ const handleOrderCreated = async (event) => {
     userId: event.userId,
     orderId: event.orderId,
     message,
-    type: 'ORDER_CREATED'
+    type: 'ORDER_CREATED',
+    requestId: event.requestId || null
   });
 };
 
@@ -52,7 +70,8 @@ const handlePaymentCompleted = async (event) => {
     userId: event.userId,
     orderId: event.orderId,
     message,
-    type: 'PAYMENT_SUCCESS'
+    type: 'PAYMENT_SUCCESS',
+    requestId: event.requestId || null
   });
 };
 
@@ -62,7 +81,8 @@ const handleOrderCancelled = async (event) => {
     userId: event.userId,
     orderId: event.orderId,
     message,
-    type: 'ORDER_CANCELLED'
+    type: 'ORDER_CANCELLED',
+    requestId: event.requestId || null
   });
 };
 

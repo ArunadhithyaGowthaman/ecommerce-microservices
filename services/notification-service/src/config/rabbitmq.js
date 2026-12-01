@@ -22,21 +22,38 @@ const connectRabbitMQ = async () => {
 
       channel.consume(q.queue, async (msg) => {
         if (!msg) return;
+        let data = null;
         try {
-          const data = JSON.parse(msg.content.toString());
-          logger.info(`[Notification Service] Received ${data.eventType || event.routingKey}`);
+          data = JSON.parse(msg.content.toString());
+          logger.info('Event received', {
+            event: data.event || data.eventType || event.routingKey,
+            routingKey: event.routingKey,
+            orderId: data.orderId || null,
+            requestId: data.requestId || null
+          });
           await event.handler(data);
           channel.ack(msg);
         } catch (error) {
-          logger.error(`[Notification Service] Error processing ${event.routingKey}`, { error: error.message });
+          logger.error('Event processing failed', {
+            event: 'notification.processing_failed',
+            routingKey: event.routingKey,
+            orderId: data?.orderId || null,
+            requestId: data?.requestId || null,
+            error: error.message,
+            outcome: 'failure'
+          });
           channel.nack(msg, false, false);
         }
       });
     }
 
-    logger.info('[Notification Service] RabbitMQ consumer started for all events');
+    logger.info('RabbitMQ consumer started', { event: 'rabbitmq.consumer_started', outcome: 'success' });
   } catch (error) {
-    logger.error('[Notification Service] RabbitMQ connection error', { error: error.message });
+    logger.error('RabbitMQ connection error', {
+      event: 'rabbitmq.connection_error',
+      error: error.message,
+      outcome: 'failure'
+    });
   }
 };
 

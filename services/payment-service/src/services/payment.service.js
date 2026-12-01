@@ -1,6 +1,7 @@
 const { v4: uuidv4 } = require('uuid');
 const Payment = require('../models/Payment');
 const { publishEvent } = require('../config/rabbitmq');
+const logger = require('../../logger');
 
 const simulatePaymentGateway = (amount) => {
   // Simulate 95% success rate for demo
@@ -12,7 +13,7 @@ const simulatePaymentGateway = (amount) => {
   };
 };
 
-const processPayment = async ({ orderId, userId, amount, paymentMethod, products }) => {
+const processPayment = async ({ orderId, userId, amount, paymentMethod, products, requestId }) => {
   const paymentId = `PAY${uuidv4().slice(0, 8).toUpperCase()}`;
 
   const payment = new Payment({
@@ -32,8 +33,18 @@ const processPayment = async ({ orderId, userId, amount, paymentMethod, products
     payment.transactionDate = new Date();
     await payment.save();
 
+    logger.info('Payment succeeded', {
+      event: 'payment.completed',
+      paymentId,
+      orderId,
+      requestId: requestId || null,
+      outcome: 'success',
+      transactionRef: gatewayResult.transactionRef
+    });
+
     await publishEvent('payment.completed', {
-      eventType: 'PaymentCompleted',
+      event: 'payment.completed',
+      eventType: 'payment.completed',
       paymentId,
       orderId,
       userId,
@@ -41,6 +52,7 @@ const processPayment = async ({ orderId, userId, amount, paymentMethod, products
       paymentMethod,
       products,
       status: 'SUCCESS',
+      requestId: requestId || null,
       timestamp: new Date().toISOString()
     });
 
@@ -49,6 +61,15 @@ const processPayment = async ({ orderId, userId, amount, paymentMethod, products
 
   payment.paymentStatus = 'FAILED';
   await payment.save();
+
+  logger.warn('Payment declined', {
+    event: 'payment.declined',
+    paymentId,
+    orderId,
+    requestId: requestId || null,
+    outcome: 'declined',
+    error: gatewayResult.message
+  });
 
   return { paymentId, status: 'FAILED', message: gatewayResult.message };
 };

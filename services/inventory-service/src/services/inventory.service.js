@@ -16,7 +16,7 @@ const seedProducts = async () => {
   ];
 
   await Product.insertMany(products);
-  logger.info('[Inventory Service] Sample products seeded');
+  logger.info('Products seeded', { event: 'inventory.products_seeded', outcome: 'success' });
 };
 
 const getAllProducts = async () => {
@@ -82,12 +82,24 @@ const updateStock = async (productId, quantity) => {
 };
 
 const handlePaymentCompleted = async (event) => {
-  const { orderId, products } = event;
-  logger.info(`[Inventory Service] Reducing stock for order ${orderId}`);
+  const { orderId, products, requestId } = event;
+  logger.info('Reducing stock for order', {
+    event: 'inventory.stock_reduction_started',
+    orderId,
+    requestId: requestId || null,
+    outcome: 'in_progress'
+  });
 
   for (const item of products) {
     await updateStock(item.productId, item.quantity);
-    logger.info(`[Inventory Service] Reduced ${item.quantity} units of ${item.productId}`);
+    logger.info('Stock reduced', {
+      event: 'inventory.stock_reduced',
+      orderId,
+      productId: item.productId,
+      quantity: item.quantity,
+      requestId: requestId || null,
+      outcome: 'success'
+    });
   }
 };
 

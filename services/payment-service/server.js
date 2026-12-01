@@ -1,25 +1,27 @@
-require('dotenv').config();
+﻿require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./src/config/db');
 const { connectRabbitMQ } = require('./src/config/rabbitmq');
 const paymentRoutes = require('./src/routes/payment.routes');
 const errorHandler = require('./src/middleware/errorHandler');
-const { register, metricsMiddleware } = require('./metrics');   // ← NEW
-const logger = require('./logger');                              // ← NEW
+const requestContext = require('./src/middleware/requestContext');
+const { register, metricsMiddleware } = require('./metrics');   // â† NEW
+const logger = require('./logger');                              // â† NEW
 
 const app = express();
 const PORT = process.env.PORT || 3002;
 
 app.use(cors());
 app.use(express.json());
-app.use(metricsMiddleware);   // ← NEW
+app.use(requestContext);
+app.use(metricsMiddleware);   // â† NEW
 
 app.get('/health', (req, res) => {
   res.json({ service: 'payment-service', status: 'healthy', timestamp: new Date().toISOString() });
 });
 
-app.get('/metrics', async (req, res) => {   // ← NEW
+app.get('/metrics', async (req, res) => {   // â† NEW
   res.set('Content-Type', register.contentType);
   res.end(await register.metrics());
 });
@@ -31,7 +33,7 @@ const start = async () => {
   await connectDB();
   await connectRabbitMQ();
   app.listen(PORT, () => {
-    logger.info(`Payment Service running on port ${PORT}`);   // ← CHANGED
+    logger.info('Service started', { event: 'service.started', port: PORT, outcome: 'success' });   // â† CHANGED
   });
 };
 

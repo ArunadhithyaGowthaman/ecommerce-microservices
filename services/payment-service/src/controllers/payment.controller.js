@@ -2,7 +2,7 @@ const paymentService = require('../services/payment.service');
 
 const processPayment = async (req, res, next) => {
   try {
-    const result = await paymentService.processPayment(req.body);
+    const result = await paymentService.processPayment({ ...req.body, requestId: req.requestId });
     const statusCode = result.status === 'SUCCESS' ? 200 : 402;
     res.status(statusCode).json({ success: result.status === 'SUCCESS', data: result });
   } catch (error) {

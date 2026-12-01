@@ -6,13 +6,18 @@ const orderRoutes = require('./src/routes/order.routes');
 const inventoryRoutes = require('./src/routes/inventory.routes');
 const notificationRoutes = require('./src/routes/notification.routes');
 const errorHandler = require('./src/middleware/errorHandler');
+const requestId = require('./src/middleware/requestId');
+const requestLogger = require('./src/middleware/requestLogger');
 const { seedDemoUser } = require('./src/controllers/auth.controller');
+const logger = require('./logger');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
+app.use(requestId);
+app.use(requestLogger);
 
 app.get('/health', (req, res) => {
   res.json({
@@ -69,8 +74,8 @@ app.use(errorHandler);
 const start = async () => {
   await seedDemoUser();
   app.listen(PORT, () => {
-    console.log(`[API Gateway] Running on port ${PORT}`);
-    console.log(`[API Gateway] API docs available at http://localhost:${PORT}/api/docs`);
+    logger.info('Service started', { event: 'service.started', port: PORT });
+    logger.info('API docs available', { event: 'service.docs', url: `http://localhost:${PORT}/api/docs` });
   });
 };
 

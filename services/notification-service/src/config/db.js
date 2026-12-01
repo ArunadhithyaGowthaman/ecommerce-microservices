@@ -4,9 +4,9 @@ const logger = require('../../logger');
 const connectDB = async () => {
   try {
     const conn = await mongoose.connect(process.env.MONGODB_URI);
-    logger.info(`[Notification Service] MongoDB connected: ${conn.connection.host}`);
+    logger.info('MongoDB connected', { event: 'db.connected', host: conn.connection.host, outcome: 'success' });
   } catch (error) {
-    logger.error('[Notification Service] MongoDB connection error', { error: error.message });
+    logger.error('MongoDB connection error', { event: 'db.connection_error', error: error.message, outcome: 'failure' });
     process.exit(1);
   }
 };
